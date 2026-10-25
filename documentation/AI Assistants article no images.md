@@ -1,6 +1,6 @@
 # Using AI to Discover, Validate, and Analyze Public SDoH Data
 
-![map development.png](image\map development.png)
+
 
 If your project involves public data, you have probably spent more time data wrangling than performing analysis or building models. This is especially true when data is derived from multiple public sources or must be integrated with your own datasets. There is no single standard for public SDoH data, and datasets often differ in definitions, geographic levels, identifiers, and reporting periods. As a result, analysts spend significant time determining whether datasets can be combined before statistical analysis or machine learning can begin.
 
@@ -51,7 +51,7 @@ Repository initiatives solve a number of issues, but you still need tools capabl
 ### Analytic Assistants
 Conversational AI agents that orchestrate data tools are well suited to data integration and data exploration tasks.   A large language model interprets your goal and selects a sequence of steps: search catalogs, call APIs, align identifiers, inspect returned values, and run statistics or maps. The model does not replace judgment, but it can carry out the repetitive integration and validation steps that otherwise slow SDoH projects.
 
-![analytic assistant art.png](image\analytic assistant art.png)
+
 
 For example, you might ask: _“For Ohio counties in 2023, find measures of social isolation and unemployment, check that both are available at the county level, and calculate their Pearson correlation.”_ An assistant can search several sources for metrics, note the original source and description of the metrics, fetch values by county FIPS code, drop rows with missing data, compute the correlation, and return a table plus a scatter plot.
 
@@ -80,12 +80,31 @@ The assistant helps you
 
 * **Generate statistics and visualizations** Run descriptive statistics, correlation, regression, or simple forecasts on assembled tables, and produce standard analytic views such as scatter plots and choropleth maps.
 
-To illustrate the workflow, let's examine a social factors and public health question.  We would like to study the relationship between diabetes and poverty across Indiana counties. Studies show that socioeconomic status is a significant predictor of diabetes and mortality (see [Socioeconomic inequalities in mortality, morbidity and diabetes management for adults with type 1 diabetes](https://pubmed.ncbi.nlm.nih.gov/28489876/)[).] 
+To illustrate the workflow, let's examine a social factors and public health question.  We would like to study
+the relationship between diabetes and poverty across Indiana counties. Studies show that socioeconomic
+status is a significant predictor of diabetes and mortality (see [Socioeconomic inequalities in mortality,
+morbidity and diabetes management for adults with type 1 diabetes]
+(https://pubmed.ncbi.nlm.nih.gov/28489876/)[).] 
 
-#### Step 1: Find Indicators
-We use the assistant chat page to ask "_Are there indicators for people below poverty level and age-adjusted diabetes prevalence_?"
+#### Step 1: Start Assistant Session
+A new session can be started by entering:
+```
+localhost:8052
+```
+in a browser. 
 
-![assistant-screen-1-article.png](image\assistant-screen-1-article.png)
+The assistant provides an overview of its capabilities for data exploration and analysis of public data
+sources.  You can also document data items in an "AI Solution Requirements Definition" file. Using controls
+on the left you specify the name of the file and the assistant will help you with the **Data Inventory** and
+**Data Assessment** sections. The file must have a Problem Definition section.  If you need help, you
+can always ask the assistant.  For example, "What should the Problem Definition section document?".
+
+
+
+#### Step 2: Find Indicators
+We use the assistant chat page to ask "Are there indicators for people below poverty level and age adjusted diabetes prevalence?"
+
+
 
 The assistant searches the sources and uses source metadata to respond with a number of candidate indicators (not shown in the image above). Note that tools are provided to view the logic steps used to complete the request, and to audit the response using a separate LLM.  The indicators that look like the best candidates are:
 
@@ -94,7 +113,7 @@ The assistant searches the sources and uses source metadata to respond with a nu
 | Population Below Poverty Level<br>in Past Year | Data Commons | Data Commons | Census ACS 5-Year Survey | `datacommons:Count_Person_BelowPovertyLevelInThePast12Months` |
 | Diagnosed Diabetes Among Adults<br>(Age-adjusted Prevalence) | CDC PLACES | CDC PLACES | BRFSS<br>(CDC PLACES model-based) | `cdcplaces:county/DIABETES/AgeAdjPrv` |
 
-#### Step 2: Verify Place and Time
+#### Step 3: Verify Place and Time
 We would like to study the indicators at the county level for 2023 so we ask the assistant:
 ```
 Are datacommons:Count_Person_BelowPovertyLevelInThePast12Months and cdcplaces:county/DIABETES/AgeAdjPrv available at the county level for Indiana and in the year 2023?
@@ -102,7 +121,7 @@ Are datacommons:Count_Person_BelowPovertyLevelInThePast12Months and cdcplaces:co
 ```
 The assistant queries the sources to determine if data is available for this time and place and responds that they are available.
 
-#### Step 3: Explore the Data
+#### Step 4: Explore the Data
 We can use the assistant to explore these indicators.  For example:
 
 ```
@@ -111,9 +130,9 @@ Show a map of counties in Indiana for cdcplaces:county/DIABETES/AgeAdjPrv in the
 
 This query provides a choropleth map with a legend.  Data Commons is used to find the polygon shapes to represent counties.
 
-![assistant-map-1-article.png](image\assistant-map-1-article.png)
 
-#### Step 4: Reconcile the Indicators
+
+#### Step 5: Reconcile the Indicators
 
 We would like to compare the indicators but note that the populations are different as the poverty count is based on an entire population and diabetes is based on adults. But it is common practice in public health research to make such comparisons as poverty is treated as a characteristic of the place rather than a characteristic of the individuals with diabetes.  Age-based poverty indicators are rarely available. 
 
@@ -124,7 +143,7 @@ Is there a population count at the county level in 2023 based on the Census?
 ```
 The assistant responds with a number of indicators and we choose _datacommons:Count_Person_ which we can use to calculate poverty as a percent.  
 
-#### Step 5: Analyze the Relationship
+#### Step 6: Analyze the Relationship
 To visualize the correlation of the indicators we ask the assistant:
 ```
 Provide a scatter plot diagram for the observations:
@@ -137,7 +156,7 @@ for the counties in Indiana in the year 2023.
 ```
 The assistant queries the sources, joins the data on common counties and produces a scatter plot showing the correlation.
 
-![assistant-plot-1-article.png](image\assistant-plot-1-article.png)
+
 
 Using the question above we could ask for the Pearson Correlation Coefficient.  The assistant responds with:
 

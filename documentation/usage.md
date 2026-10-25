@@ -10,7 +10,7 @@ Enter prompts in the chat input. When the agent finishes, you can expand **inter
 
 The sidebar **Requirements file** box starts as `sdoh_documents/` with no filename. You can explore, chart, and map without a file. To attach findings to an **AI Solution Requirements Definition**, type a file name under that folder (the file must have a Problem Definition section). The agent proposes Data Inventory or Data Assessment updates; click **Confirm write** to save or **Cancel** to discard. **Save current draft** stays available in the sidebar.
 
-![Assistant chat screen](image/assistant-screen.png)
+![Assistant chat screen](image/assistant-intro-screen.png)
 
 ### Connected data sources
 

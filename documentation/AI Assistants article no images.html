@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang xml:lang>
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>AI Assistants article no images</title>
+  <style>
+
+html {
+color: #1a1a1a;
+background-color: #fdfdfd;
+}
+body {
+margin: 0 auto;
+max-width: 36em;
+padding-left: 50px;
+padding-right: 50px;
+padding-top: 50px;
+padding-bottom: 50px;
+hyphens: auto;
+overflow-wrap: break-word;
+text-rendering: optimizeLegibility;
+font-kerning: normal;
+}
+@media (max-width: 600px) {
+body {
+font-size: 0.9em;
+padding: 12px;
+}
+h1 {
+font-size: 1.8em;
+}
+}
+@media print {
+html {
+background-color: white;
+}
+body {
+background-color: transparent;
+color: black;
+font-size: 12pt;
+}
+p, h2, h3 {
+orphans: 3;
+widows: 3;
+}
+h2, h3, h4 {
+page-break-after: avoid;
+}
+}
+p {
+margin: 1em 0;
+}
+a {
+color: #1a1a1a;
+}
+a:visited {
+color: #1a1a1a;
+}
+img {
+max-width: 100%;
+}
+svg {
+height: auto;
+max-width: 100%;
+}
+h1, h2, h3, h4, h5, h6 {
+margin-top: 1.4em;
+}
+h5, h6 {
+font-size: 1em;
+font-style: italic;
+}
+h6 {
+font-weight: normal;
+}
+ol, ul {
+padding-left: 1.7em;
+margin-top: 1em;
+}
+li > ol, li > ul {
+margin-top: 0;
+}
+blockquote {
+margin: 1em 0 1em 1.7em;
+padding-left: 1em;
+border-left: 2px solid #e6e6e6;
+color: #606060;
+}
+code {
+font-family: Menlo, Monaco, Consolas, 'Lucida Console', monospace;
+font-size: 85%;
+margin: 0;
+hyphens: manual;
+}
+pre {
+margin: 1em 0;
+overflow: auto;
+}
+pre code {
+padding: 0;
+overflow: visible;
+overflow-wrap: normal;
+}
+.sourceCode {
+background-color: transparent;
+overflow: visible;
+}
+hr {
+border: none;
+border-top: 1px solid #1a1a1a;
+height: 1px;
+margin: 1em 0;
+}
+table {
+margin: 1em 0;
+border-collapse: collapse;
+width: 100%;
+overflow-x: auto;
+display: block;
+font-variant-numeric: lining-nums tabular-nums;
+}
+table caption {
+margin-bottom: 0.75em;
+}
+tbody {
+margin-top: 0.5em;
+border-top: 1px solid #1a1a1a;
+border-bottom: 1px solid #1a1a1a;
+}
+th {
+border-top: 1px solid #1a1a1a;
+padding: 0.25em 0.5em 0.25em 0.5em;
+}
+td {
+padding: 0.125em 0.5em 0.25em 0.5em;
+}
+header {
+margin-bottom: 4em;
+text-align: center;
+}
+#TOC li {
+list-style: none;
+}
+#TOC ul {
+padding-left: 1.3em;
+}
+#TOC > ul {
+padding-left: 0;
+}
+#TOC a:not(:hover) {
+text-decoration: none;
+}
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+
+ul.task-list[class]{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+font-size: inherit;
+width: 0.8em;
+margin: 0 0.8em 0.2em -1.6em;
+vertical-align: middle;
+}
+</style>
+</head>
+<body>
+<section id="using-ai-to-discover-validate-and-analyze-public-sdoh-data" class="level2">
+<h2>Using AI to Discover, Validate, and Analyze Public SDoH Data</h2>
+<p>If your project involves public data, you have probably spent more time data wrangling than performing analysis or building models. This is especially true when data is derived from multiple public sources or must be integrated with your own datasets. There is no single standard for public SDoH data, and datasets often differ in definitions, geographic levels, identifiers, and reporting periods. As a result, analysts spend significant time determining whether datasets can be combined before statistical analysis or machine learning can begin.</p>
+<p>This article shows how an AI assistant can reduce much of the exploratory work involved in discovering and modeling of public SDoH data. An open-source AI assistant will be highlighted that integrates several of the most widely used public data sources. The assistant can help find relevant variables, understand geographic and temporal coverage, and compare related measures across sources before building statistical, machine learning, or AI pipelines.</p>
+<section id="the-challenge-of-public-sdoh-data" class="level4">
+<h4>The Challenge of Public SDoH Data</h4>
+<p>Government agencies and civil organizations collect, consolidate, and publish Social Determinants of Health (SDoH) data. Important U.S. sources include the U.S. Census Bureau, the Centers for Disease Control and Prevention (CDC), and the Centers for Medicare &amp; Medicaid Services (CMS). Important international sources include the World Health Organization (WHO) and the United Nations Statistics Division.</p>
+<p>Accessing data from different sources can be time-consuming because there is no common API for querying and retrieving SDoH data. Also, there is no standard approach for organizing datasets. Each source uses its own terminology, metadata conventions, and geographic identifiers.</p>
+<p>Also, combining sources for analysis can be challenging. Most public health datasets can be understood in terms of three types of data: time, place, and population metrics.</p>
+<section id="time" class="level5">
+<h5>Time</h5>
+<p>Most public SDoH metrics are reported annually, but reporting periods are not always consistent across sources. Reporting lags are also common, particularly for mortality and healthcare claims data.</p>
+</section>
+<section id="place" class="level5">
+<h5>Place</h5>
+<p>Geography is often the most difficult challenge in public SDoH analytics. Data may be reported at the country, state, county, census tract, ZIP code, or census block group level. Healthcare outcomes may also be reported by facility, service area, or hospital referral region rather than a traditional geographic boundary.</p>
+<p>Even when geographic areas are similar, different identifier systems such as GEOIDs, FIPS codes, ZIP codes, and facility identifiers can make integration difficult. You can spend significant effort determining whether two datasets can be joined at a geographic level.</p>
+</section>
+<section id="population-metrics" class="level5">
+<h5>Population Metrics</h5>
+<p>Population metrics are typically expressed as counts, percentages, rates, or prevalence measures. Converting counts into meaningful rates requires accurate population denominators, which may come from different sources and time periods.</p>
+<p>To determine the exact geographic coverage and time frames for a metric, you often need to query and test the data. Metadata cannot always be relied upon because descriptions may be incomplete or provided only at a high level. In addition, datasets may contain missing values requiring you to evaluate patterns of missingness.</p>
+<p>Additional complexity arises from age-adjusted rates and survey weighting. Two sources may provide a metric called “mortality rate,” but one may report crude mortality and the other age-adjusted mortality. Without understanding the methodology, you might incorrectly compare or combine the data. Understanding the specific source of each metric is important for determining how the metric was calculated.</p>
+<p>Finding the best source for your metric can be difficult as numerous sources can define similar metrics and the metrics can vary by place and time. Often you will need to determine whether two metrics can be compared, cover the same geography, and are available for the same time period.</p>
+</section>
+</section>
+<section id="public-repositories-helpbut-have-limits" class="level4">
+<h4>Public Repositories Help—but Have Limits</h4>
+<p>Public repositories are being developed that integrate multiple data sources. Examples of repositories that integrate SDoH data are Google’s Data Commons and the Agency for Healthcare Research and Quality (AHRQ).</p>
+<p>Repository initiatives address some of the challenges of analyzing public SDoH data. Dimensions and metrics are organized into a common data structure with consistent naming, units, and documentation. Repositories also help with “places” issues by using consistent identifiers such as FIPS codes and GEOIDs. Data querying and access are also standardized.</p>
+<p>Repository initiatives help with public data, but they do not eliminate the work of exploratory data modeling and validation. A repository may lag behind the latest source release, provide only aggregate summaries rather than detailed data, and metadata descriptions can be incomplete or overstate availability by time and place.</p>
+<p>Data integration does not guarantee that two metrics can be compared as-is. Suppose you join CDC PLACES county diabetes prevalence with an ACS county poverty rate for the same state and year. Both may list county FIPS codes and appear to merge, yet one source may contain missing values, while each rate uses a different denominator and population definition.</p>
+<p>Repository initiatives solve a number of issues, but you still need tools capable of dynamically exploring and validating datasets. That is especially true when analysis depends on joining multiple sources or combining public repositories with local proprietary data.</p>
+<hr />
+</section>
+<section id="analytic-assistants" class="level4">
+<h4>Analytic Assistants</h4>
+<p>Conversational AI agents that orchestrate data tools are well suited to data integration and data exploration tasks. A large language model interprets your goal and selects a sequence of steps: search catalogs, call APIs, align identifiers, inspect returned values, and run statistics or maps. The model does not replace judgment, but it can carry out the repetitive integration and validation steps that otherwise slow SDoH projects.</p>
+<p>For example, you might ask: <em>“For Ohio counties in 2023, find measures of social isolation and unemployment, check that both are available at the county level, and calculate their Pearson correlation.”</em> An assistant can search several sources for metrics, note the original source and description of the metrics, fetch values by county FIPS code, drop rows with missing data, compute the correlation, and return a table plus a scatter plot.</p>
+<p>The open-source project: <a href="https://github.com/SocialHealthAI/SDoH-Public-Data-Assistant">SDoH Public Data Assistant</a> is a chat application that helps you explore and analyze public data repositories relevant to SDoH. You ask questions in natural language; a reasoning agent interprets them, discovers indicators across connected sources and fetches observations for places and time periods. It can run statistical analyses, including correlation, regression, and simple forecasts. It can also produce charts and maps from the results. The assistant connects to <strong>Google Data Commons</strong>, <strong>Centers for Medicare &amp; Medicaid Services (CMS) datasets</strong>, and <strong>CDC PLACES</strong>.</p>
+<p>The assistant searches three repositories in order, then merges results so no single source dominates the list. <a href="https://datacommons.org/">Google Data Commons</a> is queried first. It offers the broadest coverage of demographic, economic, and health variables in a consistent structure. <a href="https://data.cms.gov/">Centers for Medicare &amp; Medicaid Services (CMS)</a> datasets add claims and program[-]based health metrics. CMS measures describe the Medicare population (age 65 and older), so they should not be compared to general-population rates. <a href="https://www.cdc.gov/places/about/index.html">CDC PLACES</a> supplies estimates of chronic disease, health behaviors, disabilities, and health-related social needs. PLACES is often the best source when Data Commons lacks a series, when the question concerns HRSN topics, or when age-adjusted county prevalence is needed for comparison.</p>
+<p>The assistant helps you</p>
+<ul>
+<li><p><strong>Normalize terminology across sources</strong>  Map requests (“diabetes rate,” “poverty,” “loneliness”) to repository-specific indicator names and IDs, and flag when two similar measures use different definitions or populations.</p></li>
+<li><p><strong>Query heterogeneous sources</strong>  Reach Data Commons, CMS, CDC PLACES using different [APIs].</p></li>
+<li><p><strong>Discover variables</strong> Search across sources for candidates that match a topic, geography, and time scope.</p></li>
+<li><p><strong>Describe variables from metadata</strong> — Summarize source, repository, geographic level, and measurement type.</p></li>
+<li><p><strong>Join variables on shared time and place</strong> — Build tables with one row per place and time. Confirm that two indicators are available at the same level (for example, county-to-county) before merging or mapping.</p></li>
+<li><p><strong>Inspect live samples</strong>  Pull actual observations to see which places have values, which years are populated, where data are sparse, and whether reporting periods align across sources.</p></li>
+<li><p><strong>Generate statistics and visualizations</strong> Run descriptive statistics, correlation, regression, or simple forecasts on assembled tables, and produce standard analytic views such as scatter plots and choropleth maps.</p></li>
+</ul>
+<p>To illustrate the workflow, let’s examine a social factors and public health question. We would like to study the relationship between diabetes and poverty across Indiana counties. Studies show that socioeconomic status is a significant predictor of diabetes and mortality (see [Socioeconomic inequalities in mortality, morbidity and diabetes management for adults with type 1 diabetes] (https://pubmed.ncbi.nlm.nih.gov/28489876/)[).]</p>
+<section id="step-1-start-assistant-session" class="level5">
+<h5>Step 1: Start Assistant Session</h5>
+<p>A new session can be started by entering:</p>
+<pre><code>localhost:8052</code></pre>
+<p>in a browser.</p>
+<p>The assistant provides an overview of its capabilities for data exploration and analysis of public data sources.  You can also document data items in an “AI Solution Requirements Definition” file. Using controls on the left you specify the name of the file and the assistant will help you with the <strong>Data Inventory</strong> and <strong>Data Assessment</strong> sections. The file must have a Problem Definition section. If you need help, you can always ask the assistant. For example, “What should the Problem Definition section document?”.</p>
+</section>
+<section id="step-2-find-indicators" class="level5">
+<h5>Step 2: Find Indicators</h5>
+<p>We use the assistant chat page to ask “Are there indicators for people below poverty level and age adjusted diabetes prevalence?”</p>
+<p>The assistant searches the sources and uses source metadata to respond with a number of candidate indicators (not shown in the image above). Note that tools are provided to view the logic steps used to complete the request, and to audit the response using a separate LLM. The indicators that look like the best candidates are:</p>
+<table style="width:100%;">
+<colgroup>
+<col style="width: 14%" />
+<col style="width: 14%" />
+<col style="width: 21%" />
+<col style="width: 26%" />
+<col style="width: 24%" />
+</colgroup>
+<thead>
+<tr>
+<th>Metric</th>
+<th>Source</th>
+<th>Repository</th>
+<th>Metric Source</th>
+<th>Indicator ID</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Population Below Poverty Level<br>in Past Year</td>
+<td>Data Commons</td>
+<td>Data Commons</td>
+<td>Census ACS 5-Year Survey</td>
+<td><code>datacommons:Count_Person_BelowPovertyLevelInThePast12Months</code></td>
+</tr>
+<tr>
+<td>Diagnosed Diabetes Among Adults<br>(Age-adjusted Prevalence)</td>
+<td>CDC PLACES</td>
+<td>CDC PLACES</td>
+<td>BRFSS<br>(CDC PLACES model-based)</td>
+<td><code>cdcplaces:county/DIABETES/AgeAdjPrv</code></td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="step-3-verify-place-and-time" class="level5">
+<h5>Step 3: Verify Place and Time</h5>
+<p>We would like to study the indicators at the county level for 2023 so we ask the assistant:</p>
+<pre><code>Are datacommons:Count_Person_BelowPovertyLevelInThePast12Months and cdcplaces:county/DIABETES/AgeAdjPrv available at the county level for Indiana and in the year 2023?
+</code></pre>
+<p>The assistant queries the sources to determine if data is available for this time and place and responds that they are available.</p>
+</section>
+<section id="step-4-explore-the-data" class="level5">
+<h5>Step 4: Explore the Data</h5>
+<p>We can use the assistant to explore these indicators. For example:</p>
+<pre><code>Show a map of counties in Indiana for cdcplaces:county/DIABETES/AgeAdjPrv in the year 2023.</code></pre>
+<p>This query provides a choropleth map with a legend. Data Commons is used to find the polygon shapes to represent counties.</p>
+</section>
+<section id="step-5-reconcile-the-indicators" class="level5">
+<h5>Step 5: Reconcile the Indicators</h5>
+<p>We would like to compare the indicators but note that the populations are different as the poverty count is based on an entire population and diabetes is based on adults. But it is common practice in public health research to make such comparisons as poverty is treated as a characteristic of the place rather than a characteristic of the individuals with diabetes. Age-based poverty indicators are rarely available.</p>
+<p>Also, we can’t compare the indicators as one is a count and one is a rate so we need a population count to calculate <em>Population Below Poverty Level in Past Year</em> as a percent. We ask the assistant:</p>
+<pre><code>Is there a population count at the county level in 2023 based on the Census?</code></pre>
+<p>The assistant responds with a number of indicators and we choose <em>datacommons:Count_Person</em> which we can use to calculate poverty as a percent.</p>
+</section>
+<section id="step-6-analyze-the-relationship" class="level5">
+<h5>Step 6: Analyze the Relationship</h5>
+<p>To visualize the correlation of the indicators we ask the assistant:</p>
+<pre><code>Provide a scatter plot diagram for the observations:
+
+(datacommons:Count\_Person\_BelowPovertyLevelInThePast12Months / datacommons:Count_Person)
+and
+cdcplaces:county/DIABETES/AgeAdjPrv
+
+for the counties in Indiana in the year 2023.</code></pre>
+<p>The assistant queries the sources, joins the data on common counties and produces a scatter plot showing the correlation.</p>
+<p>Using the question above we could ask for the Pearson Correlation Coefficient. The assistant responds with:</p>
+<ol type="1">
+<li>Pearson correlation result (requested)</li>
+</ol>
+<ul>
+<li><strong>Pearson correlation (r)</strong> between <code>poverty_fraction</code> and <code>cdcplaces:county/DIABETES/AgeAdjPrv</code> (Indiana counties, <strong>2023</strong>): <strong>0.8154</strong></li>
+<li><strong>p-value:</strong> <strong>0.0000</strong> (rounded; effectively p &lt; 0.0001)</li>
+</ul>
+<ol start="2" type="1">
+<li>Interpretation This is a <strong>strong positive</strong> cross-county association in Indiana for 2023: counties with a <strong>higher share of people below the poverty level</strong> tend to have <strong>higher age-adjusted diagnosed diabetes prevalence among adults</strong> (CDC PLACES).</li>
+</ol>
+</section>
+</section>
+<section id="usage-considerations" class="level4">
+<h4>Usage Considerations</h4>
+<p>AI analytic assistants are a new class of tools and should be used with the same care as any analytic software.</p>
+<p>The assistant uses a large language model (LLM) to orchestrate queries, statistical functions, and visualization tools. Like any LLM, it can misunderstand a request or select the wrong indicator if a prompt is ambiguous. To reduce this risk, the assistant is restricted to the configured data repositories and cannot search the Internet. It is also instructed to generate results only from sources rather than fabricate values.</p>
+<p>Many repositories contain indicators with similar names and descriptions. When possible, refer to indicators by their <strong>indicator IDs</strong> rather than by name. If you use names or descriptions, ask the assistant to state the source, indicator name, and indicator ID so you can verify that the correct indicator was selected.</p>
+<p>Each prompt should be self-contained. The assistant does not rely on information from previous prompts, so include the required place, time period, indicators, and analysis request in every query.</p>
+<p>When you are uncertain about a result, use the <strong>Run Audit</strong> button. The Audit LLM independently reviews the response, including the reasoning steps, selected indicators, and supporting evidence from the data sources.</p>
+</section>
+<section id="conclusion" class="level4">
+<h4>Conclusion</h4>
+<p>Analysis of public SDoH data remains challenging because sources differ in definitions, geographic levels, identifiers, and reporting periods. Public repositories provide more integration, but projects still require joining repository data with measures from other sources and verifying geographic and temporal coverage in live samples. The Indiana example in this article is typical: finding suitable indicators and turning a research question into a joined table, a map, and a correlation required checking availability by county and year, reconciling a count with a rate, and interpreting populations that do not align perfectly.</p>
+<p>Assistants such as the <a href="https://github.com/SocialHealthAI/SDoH-Public-Data-Assistant">SDoH Public Data Assistant</a> help with exploratory work by searching across APIs, validating samples, assembling tables, and producing maps and statistics from natural-language requests. They can shorten the data-wrangling phase and leave more time to determine whether a comparison is meaningful and what it implies for analysis or policy.</p>
+<p>If this approach fits your work, try the <a href="https://github.com/SocialHealthAI/SDoH-Public-Data-Assistant">SDoH Public Data Assistant</a> and send ideas, comments, and suggestions.</p>
+</section>
+</section>
+</body>
+</html>
