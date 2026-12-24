@@ -30,14 +30,13 @@ cp .env.example .env
 
 On Windows: `copy .env.example .env`
 
-Keep these Hub image lines (already uncommented in `.env.example`):
+Keep this Hub image line (already uncommented in `.env.example`):
 
 ```
 ASSISTANT_IMAGE=jeffgunderson/public-data-assistant:latest
-DATACOMMONS_MCP_IMAGE=jeffgunderson/data-commons-mcp:latest
 ```
 
-Set `OPENAI_API_KEY` (default `LLM_PROVIDER=openai`) or `ANTHROPIC_API_KEY` (`LLM_PROVIDER=anthropic`), plus `DC_API_KEY` from the [Data Commons API documentation](https://docs.datacommons.org/api/). Create the shared documents folder if needed (default host path `../sdoh_documents`).
+Set `OPENAI_API_KEY` (default `LLM_PROVIDER=openai`) or `ANTHROPIC_API_KEY` (`LLM_PROVIDER=anthropic`), plus `DC_API_KEY` from the [Data Commons API documentation](https://docs.datacommons.org/api/). Data Commons search uses Google’s hosted MCP (`DATACOMMONS_URI` defaults to `https://api.datacommons.org/mcp`). Create the shared documents folder if needed (default host path `../sdoh_documents`).
 
 4. **Pull and start without building:**
 

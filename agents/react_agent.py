@@ -2,6 +2,13 @@
 from typing import Any, Dict, List, Tuple
 
 from tools.mcp_tool import McpTool
+from tools.dc_mcp_config import (
+    datacommons_mcp_server_config,
+    dc_api_key_from_env,
+    mcp_load_error_message,
+    mcp_unavailable_tool,
+    missing_api_key_message,
+)
 from tools.correlation_tool import CorrelationTool
 from tools.regression_tool import RegressionTool
 from tools.descriptive_stats_tool import DescriptiveStatsTool
@@ -14,21 +21,44 @@ from tools.sdoh_observations_tool import SdohObservationsTool
 from tools.resolve_places_tool import ResolvePlacesForMapTool
 
 
+def load_dc_mcp_tools(mcp_uri: str) -> Tuple[Any, Any]:
+    """Load MCP search/observations tools, or stubs if the server cannot be used."""
+    api_key = dc_api_key_from_env()
+    if not api_key:
+        msg = missing_api_key_message()
+        return (
+            mcp_unavailable_tool("search_indicators", msg),
+            mcp_unavailable_tool("get_observations", msg),
+        )
+    try:
+        loader = McpTool(
+            server_name="datacommons",
+            server_config=datacommons_mcp_server_config(mcp_uri, api_key),
+        )
+        search = loader.get_tool("search_indicators")
+        observations = loader.get_tool("get_observations")
+    except Exception as exc:
+        msg = mcp_load_error_message(mcp_uri, exc)
+        return (
+            mcp_unavailable_tool("search_indicators", msg),
+            mcp_unavailable_tool("get_observations", msg),
+        )
+    if search is None:
+        search = mcp_unavailable_tool(
+            "search_indicators",
+            mcp_load_error_message(mcp_uri, RuntimeError("search_indicators not found")),
+        )
+    if observations is None:
+        observations = mcp_unavailable_tool(
+            "get_observations",
+            mcp_load_error_message(mcp_uri, RuntimeError("get_observations not found")),
+        )
+    return search, observations
+
+
 def build_public_data_tools(mcp_uri: str, llm: Any) -> Tuple[List[Any], ChartTool, MapTool]:
     """Return LangChain tools plus chart/map handles for AfterTurnHook."""
-    mcp_loader = McpTool(
-        server_name="datacommons",
-        server_config={
-            "url": mcp_uri,
-            "transport": "streamable_http",
-            "headers": {
-                "Content-Type": "application/json",
-                "Accept": "application/json, text/event-stream",
-            },
-        },
-    )
-    indicators_mcp_tool = mcp_loader.get_tool("search_indicators")
-    observations_mcp_tool = mcp_loader.get_tool("get_observations")
+    indicators_mcp_tool, observations_mcp_tool = load_dc_mcp_tools(mcp_uri)
     sdoh_search_tool = SdohSearchTool(
         dc_search_tool=indicators_mcp_tool,
         dc_observations_tool=observations_mcp_tool,

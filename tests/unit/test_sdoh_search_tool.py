@@ -238,3 +238,16 @@ def test_run_forwards_default_and_explicit_places():
     )
     assert captured["places"] == ["Ohio"]
     assert not any("United States" in w for w in out["warnings"])
+
+
+def test_run_keeps_cms_when_dc_mcp_unavailable():
+    from tools.dc_mcp_config import MSG_MISSING_KEY, mcp_unavailable_tool, missing_api_key_message
+
+    tool = SdohSearchTool(
+        dc_search_tool=mcp_unavailable_tool("search_indicators", missing_api_key_message()),
+        dc_observations_tool=None,
+    )
+    tool._search_cms = lambda **kwargs: _cms_bucket(2)  # type: ignore[method-assign]
+    out = tool._run(query="poverty", sources=["datacommons", "cms"], max_results=10)
+    assert any(r["source"] == "cms" for r in out["results"])
+    assert any(MSG_MISSING_KEY in w for w in out["warnings"])

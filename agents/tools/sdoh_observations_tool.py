@@ -22,6 +22,7 @@ from tools.cdc_places_helpers import (
 )
 from tools.dc_place_expand import expand_places_for_parent_and_level, normalize_place_key
 from tools.dc_v2_helpers import dc_api_key, fetch_observations_by_entity_batch, fetch_property_values_map, flatten_str_ids
+from tools.observation_table_store import store_observation_table
 
 
 PlaceLevel = Literal[
@@ -65,6 +66,14 @@ class TimeRequest(BaseModel):
         ),
     )
     years: Optional[List[int]] = Field(default=None, description="Multiple years.")
+    year_from: Optional[int] = Field(
+        default=None,
+        description="First year of an inclusive range. Use with year_to when the request or requirements file gives a period, e.g. 2017 through 2025.",
+    )
+    year_to: Optional[int] = Field(
+        default=None,
+        description="Last year of an inclusive range. Use with year_from.",
+    )
 
 
 class JoinRequest(BaseModel):
@@ -104,6 +113,57 @@ def _as_json_dict(x: Any) -> Optional[Dict[str, Any]]:
 
 
 _YEAR_RE = re.compile(r"^\s*(\d{4})\s*$")
+_MAX_YEAR_SPAN = 20
+
+
+def _observations_error(message: str) -> Dict[str, Any]:
+    """Tool observation for a bad request. The agent should retry; the chat turn stays open."""
+    return {
+        "data": [],
+        "schema": {"columns": []},
+        "join_status": {
+            "join_attempted": False,
+            "join_succeeded": False,
+            "join_keys": ["place_key", "year"],
+            "join_type": "inner",
+            "warnings": [],
+        },
+        "place_resolution": {
+            "requested_count": 0,
+            "resolved_count": 0,
+            "unmatched_count": 0,
+            "warnings": [],
+        },
+        "sources_checked": [],
+        "warnings": [],
+        "error": message,
+    }
+
+
+def _expand_year_range(time: Optional["TimeRequest"]) -> Tuple[List[int], Optional[str]]:
+    if time is None or (time.year_from is None and time.year_to is None):
+        return [], None
+    if time.year_from is None or time.year_to is None:
+        return [], "time.year_from and time.year_to must both be set for a year range."
+    start = int(time.year_from)
+    end = int(time.year_to)
+    if end < start:
+        return [], f"time.year_to ({end}) is before time.year_from ({start})."
+    span = end - start + 1
+    if span > _MAX_YEAR_SPAN:
+        return [], (
+            f"Year range {start}-{end} covers {span} years. "
+            f"Pass at most {_MAX_YEAR_SPAN} years."
+        )
+    return list(range(start, end + 1)), None
+
+
+def _time_is_specified(time: Optional["TimeRequest"], range_years: List[int]) -> bool:
+    if range_years:
+        return True
+    if time is None:
+        return False
+    return time.year is not None or bool(time.years)
 
 
 def _normalize_year(raw: Any) -> Optional[int]:
@@ -438,12 +498,16 @@ class SdohObservationsTool(StructuredTool):
                 "CDC PLACES is implemented for cdcplaces:<geo_level>/<MeasureId>/<DataValueTypeID> "
                 "(county/place/zip/tract; datavaluetypeid AgeAdjPrv or CrdPrv; supports place.within via DC expansion). "
                 "Normalizes place_key and year; joins multiple indicators into wide format by default "
-                "(one column per indicator_id on place_key, year). Pass output.format='long' to keep tidy rows."
+                "(one column per indicator_id on place_key, year). Pass output.format='long' to keep tidy rows. "
+                "The result includes table_ref. Pass that reference to calculate_correlation; do not paste the rows. "
+                "Multiple indicators require time.year, time.years, or time.year_from plus time.year_to. "
+                "A missing year returns an error observation; retry with the year or year range. Do not treat that error as the final answer."
             ),
             args_schema=GetSDoHObservationsInput,
             func=self._run,
         )
         object.__setattr__(self, "_dc_observations_tool", dc_observations_tool)
+        object.__setattr__(self, "handle_tool_error", True)
 
     def _call_dc_get_observations(self, variable_dcid: str, place_dcid: str, date: str) -> Any:
         tool = getattr(self, "_dc_observations_tool", None)
@@ -479,7 +543,7 @@ class SdohObservationsTool(StructuredTool):
     ) -> Dict[str, Any]:
         indicators = [str(x).strip() for x in (indicators or []) if str(x).strip()]
         if not indicators:
-            raise ValueError("indicators must be a non-empty list of indicator_id strings.")
+            return _observations_error("indicators must be a non-empty list of indicator_id strings.")
 
         join_cfg = join or JoinRequest()
         out_cfg = output or OutputRequest()
@@ -490,22 +554,37 @@ class SdohObservationsTool(StructuredTool):
         allowed_sources = [s.lower() for s in (sources or ["datacommons", "cms", "cdcplaces"])]
         warnings: List[str] = []
 
+        range_years, range_error = _expand_year_range(time)
+        if range_error:
+            return _observations_error(range_error)
+
         # Guardrail: multi-indicator requests must specify both time and place.
+        # Return an observation the agent can retry. Raising ends the chat turn.
         if len(indicators) > 1:
-            if time is None or (time.year is None and not time.years):
-                raise ValueError("When requesting multiple indicators, `time.year` or `time.years` is required.")
+            if not _time_is_specified(time, range_years):
+                return _observations_error(
+                    "When requesting multiple indicators, pass time.year, time.years, "
+                    "or time.year_from and time.year_to. If a requirements file gives a "
+                    "period such as 2017 through 2025, retry with time.year_from=2017 and "
+                    "time.year_to=2025. Use the geography from that file when the user did not name a place."
+                )
             if not place or (not place.ids and not place.within):
-                raise ValueError("When requesting multiple indicators, `place.ids` or `place.within` is required.")
+                return _observations_error(
+                    "When requesting multiple indicators, place.ids or place.within is required."
+                )
 
         # Resolve time list
         years: List[Optional[int]] = []
-        if time is None or (time.year is None and not time.years):
+        if time is None or (
+            time.year is None and not time.years and not range_years
+        ):
             years = [None]  # means "latest"
         else:
             if time.year is not None:
                 years.append(int(time.year))
             if time.years:
                 years.extend([int(y) for y in time.years if y is not None])
+            years.extend(range_years)
             # de-dupe, stable
             seen = set()
             years = [y for y in years if (y not in seen and not seen.add(y))]
@@ -1130,7 +1209,7 @@ class SdohObservationsTool(StructuredTool):
             "warnings": [w for w in warnings if "Place-name resolution" in w or "place id" in w],
         }
 
-        return {
+        result: Dict[str, Any] = {
             "data": data_out_rows,
             "schema": {"columns": schema_cols},
             "join_status": join_status,
@@ -1138,4 +1217,12 @@ class SdohObservationsTool(StructuredTool):
             "sources_checked": list(dict.fromkeys(sources_checked)),
             "warnings": warnings,
         }
+        table_ref = store_observation_table(data_out_rows)
+        if table_ref:
+            result["table_ref"] = table_ref
+            result["analysis_hint"] = (
+                "To correlate these columns, call calculate_correlation once with this table_ref "
+                "and columns set to the numeric indicator names. Do not paste data rows into the tool."
+            )
+        return result
 

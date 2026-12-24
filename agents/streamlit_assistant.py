@@ -3,8 +3,6 @@ SDoH Public Data Assistant — Core Streamlit shell plus product charts/maps.
 """
 import os
 
-import streamlit as st
-
 from sdoh_core.streamlit_app import AfterTurnHook, AssistantAppConfig, run_assistant_app
 
 from audit_agent import AuditAgent, StreamlitAuditAdapter
@@ -12,12 +10,10 @@ from build_data_agent import DEFAULT_DOC_PATH, build_data_agent
 from chart_renderer import ChartRenderer
 from map_renderer import MapRenderer
 from react_agent import collect_viz_extras
+from tools.dc_mcp_config import resolve_datacommons_uri
 from welcome_message import HELP_TEXT, build_welcome_message
 
-datacommons_uri = os.environ.get("DATACOMMONS_URI")
-if not datacommons_uri:
-    st.error("No DATACOMMONS_URI found. Please set the DATACOMMONS_URI environment variable.")
-    st.stop()
+datacommons_uri = resolve_datacommons_uri(os.environ.get("DATACOMMONS_URI"))
 
 agent = build_data_agent(
     mcp_uri=datacommons_uri,

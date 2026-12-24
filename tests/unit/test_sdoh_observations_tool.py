@@ -173,6 +173,51 @@ def test_auto_wide_default_for_multiple_indicators(mock_fetch, _mock_dataset):
     assert "long; join not materialized" not in " ".join(out.get("warnings", []))
 
 
+def test_multi_indicator_without_time_returns_retryable_error():
+    tool = _make_obs_tool()
+    out = tool._run(
+        indicators=[
+            "cdcplaces:county/LONELINESS/AgeAdjPrv",
+            "cdcplaces:county/DIABETES/AgeAdjPrv",
+        ],
+        place=PlaceRequest(level="county", within="Ohio"),
+        sources=["cdcplaces"],
+    )
+    assert out["data"] == []
+    assert "time.year" in out["error"]
+    assert "year_from" in out["error"]
+
+
+@patch("tools.sdoh_observations_tool.dataset_id_for_geo_level", return_value="mock-county-dataset")
+@patch("tools.sdoh_observations_tool.fetch_places_observations_batched")
+def test_year_range_fetches_each_inclusive_year(mock_fetch, _mock_dataset):
+    seen = []
+
+    def _fetch_side_effect(**kwargs):
+        seen.append(kwargs.get("year"))
+        measure = kwargs.get("measure_id")
+        year = str(kwargs.get("year"))
+        if measure == "LONELINESS":
+            return [_places_row(locationid="18001", year=year, measureid="LONELINESS", data_value="14.2")]
+        return [_places_row(locationid="18001", year=year, measureid="DIABETES", data_value="8.1")]
+
+    mock_fetch.side_effect = _fetch_side_effect
+    tool = _make_obs_tool()
+    out = tool._run(
+        indicators=[
+            "cdcplaces:county/LONELINESS/AgeAdjPrv",
+            "cdcplaces:county/DIABETES/AgeAdjPrv",
+        ],
+        place=PlaceRequest(level="county", ids=["geoId/18001"]),
+        time=TimeRequest(year_from=2021, year_to=2023),
+        sources=["cdcplaces"],
+    )
+    assert sorted(set(seen)) == [2021, 2022, 2023]
+    rows = _observation_rows(out)
+    assert {row["year"] for row in rows} == {2021, 2022, 2023}
+    assert "error" not in out
+
+
 @patch("tools.sdoh_observations_tool.dataset_id_for_geo_level", return_value="mock-county-dataset")
 @patch("tools.sdoh_observations_tool.fetch_places_observations_batched")
 def test_wide_join_two_indicators(mock_fetch, _mock_dataset):
@@ -201,6 +246,8 @@ def test_wide_join_two_indicators(mock_fetch, _mock_dataset):
     assert row[ind_lonely] == 14.2
     assert row[ind_diabetes] == 8.1
     assert out["join_status"]["join_succeeded"] is True
+    assert str(out.get("table_ref", "")).startswith("table_")
+    assert "calculate_correlation" in out.get("analysis_hint", "")
 
 
 @patch("tools.sdoh_observations_tool.dataset_id_for_geo_level", return_value="mock-county-dataset")

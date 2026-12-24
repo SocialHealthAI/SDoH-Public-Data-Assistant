@@ -20,7 +20,7 @@ services:
     ports:
       - "${ASSISTANT_BIND:-127.0.0.1}:${ASSISTANT_HOST_PORT:-8052}:${ASSISTANT_CONTAINER_PORT:-8052}"
     environment:
-      - DATACOMMONS_URI=${DATACOMMONS_URI}
+      - DATACOMMONS_URI=${DATACOMMONS_URI:-https://api.datacommons.org/mcp}
       - STREAMLIT_SERVER_ADDRESS=${STREAMLIT_SERVER_ADDRESS:-0.0.0.0}
       - STREAMLIT_SERVER_PORT=${ASSISTANT_CONTAINER_PORT:-8052}
       - OPENAI_API_KEY=${OPENAI_API_KEY:-}
@@ -37,40 +37,35 @@ services:
     stdin_open: true
     restart: unless-stopped
 
-  data-commons-mcp:
-    image: "${DATACOMMONS_MCP_IMAGE:-data-commons-mcp:local}"
-    build:
-      context: .
-      dockerfile: datacommons_server_build/dockerfile
-    container_name: data-commons-mcp
-    ports:
-      - "${DATACOMMONS_CONTAINER_PORT}:${DATACOMMONS_CONTAINER_PORT}"
-    environment:
-      # Required: Data Commons API key
-      - DC_API_KEY=${DC_API_KEY}
-      # Port configuration
-      - MCP_PORT=${DATACOMMONS_CONTAINER_PORT}
-      # Optional: Additional environment variables
-      - PYTHONUNBUFFERED=1
-    restart: unless-stopped
-    # healthcheck:
-    #   test: ["CMD", "sh", "-c", "curl -f http://data-commons-mcp:${MCP_PORT}/ || exit 1"]
-    #   interval: 10s
-    #   timeout: 5s
-    #   retries: 3
-    #   start_period: 30s
-    # Optional: Resource limits
-    deploy:
-      resources:
-        limits:
-          cpus: '1'
-          memory: 1G
-        reservations:
-          cpus: '0.5'
-          memory: 512M
-    # Optional: Logging configuration
-    logging:
-      driver: "json-file"
-      options:
-        max-size: "10m"
-        max-file: "3"
+  # Optional local Data Commons MCP — Custom Data Commons / advanced only.
+  # Default Data Commons search uses Google hosted MCP (DATACOMMONS_URI).
+  # This local server is not a guaranteed fix for public datacommons.org search.
+  # To enable: uncomment this service and set
+  # DATACOMMONS_URI=http://data-commons-mcp:3000/mcp
+  #
+  # data-commons-mcp:
+  #   image: "${DATACOMMONS_MCP_IMAGE:-data-commons-mcp:local}"
+  #   build:
+  #     context: .
+  #     dockerfile: datacommons_server_build/dockerfile
+  #   container_name: data-commons-mcp
+  #   ports:
+  #     - "${DATACOMMONS_CONTAINER_PORT}:${DATACOMMONS_CONTAINER_PORT}"
+  #   environment:
+  #     - DC_API_KEY=${DC_API_KEY}
+  #     - MCP_PORT=${DATACOMMONS_CONTAINER_PORT}
+  #     - PYTHONUNBUFFERED=1
+  #   restart: unless-stopped
+  #   deploy:
+  #     resources:
+  #       limits:
+  #         cpus: '1'
+  #         memory: 1G
+  #       reservations:
+  #         cpus: '0.5'
+  #         memory: 512M
+  #   logging:
+  #     driver: "json-file"
+  #     options:
+  #       max-size: "10m"
+  #       max-file: "3"

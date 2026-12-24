@@ -9,6 +9,7 @@ except ImportError:
 from tools.analysis_base_tool import AnalysisToolBase
 from tools.correlation_tool import CorrelationTool
 from tools.descriptive_stats_tool import DescriptiveStatsTool
+from tools.observation_table_store import clear_observation_tables, store_observation_table
 from tools.regression_tool import RegressionTool
 
 SAMPLE_TABLE = """\
@@ -60,6 +61,59 @@ WIDE_TABLE = """\
 | geoId/18003 | 2021 | 11.2 | 1500 |
 | geoId/18005 | 2021 | 9.8 | 900 |
 """
+
+
+FOUR_VARIABLE_ROWS = [
+    {"place_key": "a", "year": 2023, "A": 1, "B": 2, "C": 3, "D": 4},
+    {"place_key": "b", "year": 2023, "A": 2, "B": 4, "C": 5, "D": 4},
+    {"place_key": "c", "year": 2023, "A": 3, "B": 6, "C": 7, "D": 5},
+    {"place_key": "d", "year": 2023, "A": 4, "B": 8, "C": 9, "D": 7},
+    {"place_key": "e", "year": 2023, "A": 5, "B": 10, "C": 8, "D": 6},
+]
+
+
+def test_correlation_matrix_from_table_ref():
+    clear_observation_tables()
+    ref = store_observation_table(FOUR_VARIABLE_ROWS)
+    tool = CorrelationTool()
+    out = tool._run(table_ref=ref, columns=["A", "B", "C", "D"])
+    assert out.count(" vs ") == 6
+    assert "A vs B: r=1.0000" in out
+    assert "year vs" not in out
+    assert "place_key" not in out
+
+
+def test_correlation_table_ref_two_columns_keeps_single_line():
+    clear_observation_tables()
+    ref = store_observation_table(FOUR_VARIABLE_ROWS)
+    tool = CorrelationTool()
+    out = tool._run(table_ref=ref, col_a="A", col_b="B")
+    assert out.startswith("Pearson Correlation:")
+    assert "1.0000" in out
+
+
+def test_correlation_omitted_columns_skips_place_and_year():
+    clear_observation_tables()
+    ref = store_observation_table(FOUR_VARIABLE_ROWS)
+    tool = CorrelationTool()
+    out = tool._run(table_ref=ref)
+    assert "A vs B" in out
+    assert "year vs" not in out
+
+
+def test_correlation_empty_call_returns_error_string():
+    tool = CorrelationTool()
+    out = tool.invoke({})
+    assert isinstance(out, str)
+    assert out.startswith("Correlation Error:")
+    assert "table_ref" in out
+
+
+def test_correlation_unknown_table_ref():
+    tool = CorrelationTool()
+    out = tool._run(table_ref="table_missing", columns=["A", "B"])
+    assert out.startswith("Correlation Error:")
+    assert "Unknown table_ref" in out
 
 
 def test_correlation_on_wide_indicator_columns():

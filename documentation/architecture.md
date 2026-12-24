@@ -1,6 +1,6 @@
 ## Architecture
 
-The **SDoH Public Data Assistant** runs as two Docker Compose services on a shared network. The chat UI and agent live in **public-data-assistant**; a local **data-commons-mcp** server provides Data Commons indicator search and an observations fallback. CMS and CDC PLACES are reached over the public internet from **public-data-assistant**—no additional containers are required for those repositories.
+The **SDoH Public Data Assistant** runs as one Docker Compose service by default. The chat UI and agent live in **public-data-assistant**. Data Commons indicator search uses Google’s hosted MCP (`https://api.datacommons.org/mcp`, overridable via `DATACOMMONS_URI`) with `DC_API_KEY` as `X-API-Key`. Observations, maps, and place expansion use Data Commons v2 REST. CMS and CDC PLACES are reached over the public internet from **public-data-assistant**. A local **data-commons-mcp** service remains commented in Compose for Custom Data Commons / advanced use only.
 
 A planned capability connects **your own database** alongside public data (not implemented yet).
 
@@ -8,29 +8,28 @@ A planned capability connects **your own database** alongside public data (not i
 
 ```mermaid
 flowchart LR
-  subgraph Docker_Compose["Docker Compose"]
+  subgraph Docker_Compose["Docker Compose (default)"]
     DC["public-data-assistant<br/>Streamlit + agent"]
-    MCP["data-commons-mcp<br/>Data Commons MCP"]
   end
 
   Browser((Browser))
   LLM["LLM API<br/>OpenAI or Anthropic"]
+  HostedMCP["Hosted MCP<br/>api.datacommons.org/mcp"]
   DCAPI["Data Commons API<br/>v2 REST"]
   CMS["data.cms.gov"]
   PLACES["data.cdc.gov<br/>CDC PLACES"]
 
   Browser -- "HTTP :8052" --> DC
-  DC -- "MCP streamable HTTP<br/>/mcp" --> MCP
+  DC -- "MCP streamable HTTP<br/>X-API-Key" --> HostedMCP
   DC -- "HTTPS" --> LLM
   DC -- "HTTPS<br/>DC_API_KEY" --> DCAPI
   DC -- "HTTPS" --> CMS
   DC -- "HTTPS" --> PLACES
-  MCP -- "HTTPS<br/>DC_API_KEY" --> DCAPI
 ```
 
-**public-data-assistant** (`analytic_assistant_build/dockerfile.openai`) mounts `./agents` at `/myapps` for development and the shared host folder `sdoh_documents/` at `/documents` (`DOCUMENTS_ROOT`). It exposes the Streamlit UI on `ASSISTANT_HOST_PORT` (default `8052`). Environment variables include `LLM_PROVIDER`, `LLM_MODEL`, `OPENAI_API_KEY` or `ANTHROPIC_API_KEY`, `DC_API_KEY`, `DATACOMMONS_URI` (default `http://data-commons-mcp:3000/mcp` on the compose network), and `DOCUMENTS_ROOT`. The image installs [`sdoh_core`](https://github.com/SocialHealthAI/SDoH-Core-Assistant) from GitHub at build time (`analytic_assistant_build/pyproject.openai.toml`, `branch = "main"`); do not bind-mount a local Core checkout for runtime.
+**public-data-assistant** (`analytic_assistant_build/dockerfile.openai`) mounts `./agents` at `/myapps` for development and the shared host folder `sdoh_documents/` at `/documents` (`DOCUMENTS_ROOT`). It exposes the Streamlit UI on `ASSISTANT_HOST_PORT` (default `8052`). Environment variables include `LLM_PROVIDER`, `LLM_MODEL`, `OPENAI_API_KEY` or `ANTHROPIC_API_KEY`, `DC_API_KEY`, `DATACOMMONS_URI` (default `https://api.datacommons.org/mcp`), and `DOCUMENTS_ROOT`. The image installs [`sdoh_core`](https://github.com/SocialHealthAI/SDoH-Core-Assistant) from GitHub at build time (`analytic_assistant_build/pyproject.openai.toml`, `branch = "main"`); do not bind-mount a local Core checkout for runtime.
 
-**data-commons-mcp** (`datacommons_server_build/dockerfile`) runs the published `datacommons-mcp` HTTP server. It exposes `DATACOMMONS_CONTAINER_PORT` (default `3000`) and uses the same `DC_API_KEY` as the assistant.
+**data-commons-mcp** is optional and commented in `docker-compose.yaml` (`datacommons_server_build/dockerfile`). Uncomment it and set `DATACOMMONS_URI=http://data-commons-mcp:3000/mcp` only for Custom Data Commons / advanced use. Default `docker compose up` does not create this container.
 
 ### Application stack
 
@@ -71,25 +70,20 @@ App <--> Stats
 App <--> Viz
 App <--> Doc
 
-subgraph Local["Compose network"]
-  MCPNode["data-commons-mcp"]
-end
-
 subgraph External["Public APIs"]
+  HostedMCP2["Hosted MCP"]
   DCAPI2["Data Commons v2"]
   CMSAPI["CMS data.json + datasets"]
   PLACESAPI["CDC PLACES Socrata"]
 end
 
-SearchObs <--> MCPNode
+SearchObs <--> HostedMCP2
 SearchObs <--> CMSAPI
 SearchObs <--> PLACESAPI
 SearchObs <--> DCAPI2
 PlacesGeo <--> DCAPI2
 SearchObs --> PlacesGeo
 Viz --> PlacesGeo
-
-MCPNode <--> DCAPI2
 
 classDef user fill:#E0E0E0,stroke:#555,stroke-width:1px;
 classDef app fill:#E8F0FE,stroke:#5B7BD5,stroke-width:1px;
@@ -101,7 +95,7 @@ class User user;
 class App app;
 class AssistantLLM,AuditLLM llm;
 class SearchObs,PlacesGeo,Stats,Viz,Doc tools;
-class MCPNode,DCAPI2,CMSAPI,PLACESAPI data;
+class HostedMCP2,DCAPI2,CMSAPI,PLACESAPI data;
 ```
 
 Charts and maps are generated as Python code in the agent run; **ChartRenderer** and **MapRenderer** execute that code in the Streamlit process and display results below the chat. Map geometry is not passed through the LLM context: `get_geojson_for_places` stores GeoJSON in the Streamlit session under a `geojson_ref` key that `generate_map` references at render time. State GeoJSON from Data Commons includes Alaska rings at +179° longitude; the renderer unwraps those rings and crops national maps to the contiguous US so the lower 48 fills the pane.
@@ -121,7 +115,7 @@ A typical analysis follows this pattern:
 
 | Source | Discovery | Observations | Maps / places |
 |--------|-----------|--------------|---------------|
-| **Google Data Commons** | MCP `search_indicators` via `search_sdoh_indicators` (place-scoped; default United States; parses Agent API `variableCandidates` tables and `variables` + `dcidNameMappings`) | v2 batch API (preferred) or MCP `get_observations` | `geoJsonCoordinates` via v2; place expansion via `datacommons-client` |
+| **Google Data Commons** | Hosted MCP `search_indicators` via `search_sdoh_indicators` (URI overridable; place-scoped; default United States; parses `variableCandidates` tables and `variables` + `dcidNameMappings`) | v2 batch API (preferred) or MCP `get_observations` | `geoJsonCoordinates` via v2; place expansion via `datacommons-client` |
 | **Centers for Medicare & Medicaid Services (CMS)** | data.cms.gov `data.json` catalog search | Per-dataset API inside `get_sdoh_observations` | Schema inferred per dataset; geo fields vary by program. If the requested year is missing, the tool returns the latest year plus a warning. Rural/Urban breakouts are filtered to Overall rows. |
 | **CDC PLACES** | Socrata measure index on data.cdc.gov | Socrata query API | County, place, ZCTA, tract levels per release |
 
@@ -136,7 +130,7 @@ The assistant LLM can call the tools below. Rules for when to use each tool and 
 | Tool | Role |
 |------|------|
 | **search_sdoh_indicators** | Unified search across Data Commons, CMS, and CDC PLACES; interleaves results per source. Data Commons search is place-scoped (default United States). |
-| **get_sdoh_observations** | Preferred fetch for all repositories; returns long or wide tables. CMS year misses fall back to the latest available year; geography breakouts keep Overall only. |
+| **get_sdoh_observations** | Preferred fetch for all repositories; returns long or wide tables plus a `table_ref` for later analysis. Time may be one year, a list of years, or an inclusive `year_from`/`year_to` range. A multi-indicator call with no year returns an error the agent retries. CMS year misses fall back to the latest available year; geography breakouts keep Overall only. |
 | **get_observations** | MCP fallback for a single Data Commons variable when `get_sdoh_observations` is unsuitable. |
 
 Implementation: `agents/tools/sdoh_search_tool.py`, `agents/tools/sdoh_observations_tool.py`, `agents/tools/sdoh_search_merge.py`, `agents/tools/cdc_places_helpers.py`, `agents/tools/dc_v2_helpers.py`.
@@ -154,12 +148,12 @@ Implementation: `agents/tools/resolve_places_tool.py`, `agents/tools/dc_place_ex
 
 | Tool | Role |
 |------|------|
-| **calculate_correlation** | Pearson correlation and *p*-value between two numeric columns in a wide table. |
+| **calculate_correlation** | Pearson correlation for two or more numeric columns. Uses the `table_ref` from `get_sdoh_observations` and returns every pairwise *r* and *p*-value in one call. |
 | **regression_analysis** | OLS regression with a named target column. |
 | **descriptive_stats** | Mean, median, standard deviation, etc. |
 | **time_series_forecast** | Simple exponential smoothing over a year column. |
 
-Implementation: `agents/tools/correlation_tool.py`, `regression_tool.py`, `descriptive_stats_tool.py`, `time_series_tool.py`, `analysis_base_tool.py`.
+Implementation: `agents/tools/correlation_tool.py`, `observation_table_store.py`, `regression_tool.py`, `descriptive_stats_tool.py`, `time_series_tool.py`, `analysis_base_tool.py`.
 
 #### Visualization
 

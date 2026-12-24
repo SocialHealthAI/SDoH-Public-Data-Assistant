@@ -1,10 +1,11 @@
 ## Installation
 
-This project uses Docker Compose to run two services on a shared network:
+This project uses Docker Compose to run **one service** by default:
 
-- **public-data-assistant** — Streamlit chat UI and LangChain agent.
-- **data-commons-mcp** — Local [Data Commons MCP](https://docs.datacommons.org/mcp/) server.
-- 
+- **public-data-assistant** — Streamlit chat UI and LangChain agent. Data Commons indicator search uses Google’s hosted [MCP](https://docs.datacommons.org/mcp/) at `https://api.datacommons.org/mcp` (`DATACOMMONS_URI`, overridable). CMS and CDC PLACES are reached over the public internet from this container.
+
+A local **data-commons-mcp** service remains in `docker-compose.yaml` as comments for **Custom Data Commons / advanced** use only. Default `docker compose up` does not create that container.
+
 Both run modes start from a **clone of this repository**. Compose reads `docker-compose.yaml` from the repo, and the assistant mounts host `./agents` into the container, so a clone is required even when you pull images from Docker Hub.
 
 ### Prerequisites
@@ -41,21 +42,19 @@ On Windows:
 copy .env.example .env
 ```
 
-2. Set the keys for the LLM you will use, plus Data Commons (see tables below).
+2. Set the keys for the LLM you will use, plus Data Commons (see tables below). If you already have a `.env` from before hosted MCP, set `DATACOMMONS_URI=https://api.datacommons.org/mcp` (or remove that line so Compose uses the hosted default).
 3. Create the shared documents folder if it does not exist (default host path `../sdoh_documents`, a sibling of this repo). 
 
 ### 3. Use DockerHub Images or Build Images
 
 #### Option 1 — Docker Hub images (default)
-Use published images and skip building:
+Use the published assistant image and skip building:
 - [jeffgunderson/public-data-assistant](https://hub.docker.com/r/jeffgunderson/public-data-assistant)
-- [jeffgunderson/data-commons-mcp](https://hub.docker.com/r/jeffgunderson/data-commons-mcp)
 
-Keep these lines active in `.env` (they are already uncommented in `.env.example`):
+Keep this line active in `.env` (it is already uncommented in `.env.example`):
 
 ```
 ASSISTANT_IMAGE=jeffgunderson/public-data-assistant:latest
-DATACOMMONS_MCP_IMAGE=jeffgunderson/data-commons-mcp:latest
 ```
 Pull and start **without** building:
 
@@ -73,16 +72,14 @@ http://localhost:8052
 #### Option 2 — Local build
 Build when you are changing Dockerfiles or want images produced on this machine.
 
-In `.env`, comment the Hub tags and uncomment the local tags:
+In `.env`, comment the Hub tag and uncomment the local tag:
 
 ```
 # Docker Hub
 #ASSISTANT_IMAGE=jeffgunderson/public-data-assistant:latest
-#DATACOMMONS_MCP_IMAGE=jeffgunderson/data-commons-mcp:latest
 
 # Local build
 ASSISTANT_IMAGE=public-data-assistant:local
-DATACOMMONS_MCP_IMAGE=data-commons-mcp:local
 ```
 
 Build and start:
@@ -91,7 +88,7 @@ Build and start:
 docker compose up --build
 ```
 
-On first run this builds both images and tags them `:local`. Later starts are faster. To rebuild without starting:
+On first run this builds the assistant image and tags it `:local`. Later starts are faster. To rebuild without starting:
 
 ```
 docker compose build
@@ -101,7 +98,6 @@ A single service:
 
 ```
 docker compose build public-data-assistant
-docker compose build data-commons-mcp
 ```
 
 To run detached after a build: `docker compose up -d`.
@@ -116,7 +112,7 @@ Then open `http://localhost:8052` (or your `ASSISTANT_HOST_PORT`).
 | -------- | ------- |
 | `OPENAI_API_KEY` | Required when `LLM_PROVIDER=openai` (the default). |
 | `ANTHROPIC_API_KEY` | Required when `LLM_PROVIDER=anthropic`. |
-| `DC_API_KEY` | Data Commons key for batched observations, place expansion, and map boundaries. See [Data Commons API](https://docs.datacommons.org/api/). |
+| `DC_API_KEY` | Data Commons key for hosted MCP search (`X-API-Key`), batched v2 observations, place expansion, and map boundaries. See [Data Commons API](https://docs.datacommons.org/api/). |
 
 #### LLM selection
 Set the LLM variables, LLM_PROVIDER, LLM_MODEL, and the OPENAI_API_KEY or the ANTHROPIC_API_KEY.  For example, to use Anthropic:
@@ -136,13 +132,17 @@ ANTHROPIC_API_KEY=your-anthropic-key
 | Variable | Purpose |
 | -------- | ------- |
 | `ASSISTANT_IMAGE` | Assistant image tag (Hub `latest` or local `:local`). |
-| `DATACOMMONS_MCP_IMAGE` | MCP image tag (Hub `latest` or local `:local`). |
-| `DATACOMMONS_URI` | MCP URL inside the compose network. Default `http://data-commons-mcp:3000/mcp`. |
-| `DATACOMMONS_CONTAINER_PORT` | MCP port (default `3000`). Must match the port in `DATACOMMONS_URI`. |
+| `DATACOMMONS_URI` | Data Commons MCP URL. Default `https://api.datacommons.org/mcp`. Override to point at a local MCP if you uncomment that Compose service. |
+| `DATACOMMONS_MCP_IMAGE` | Optional. MCP image tag if you uncomment the local `data-commons-mcp` service (Custom Data Commons / advanced only). |
+| `DATACOMMONS_CONTAINER_PORT` | Optional. Local MCP port (default `3000`) if that service is uncommented. Must match the port in `DATACOMMONS_URI`. |
 | `ASSISTANT_HOST_PORT` | Host port for the Streamlit UI (default `8052`). |
 | `ASSISTANT_BIND` | Bind address (default `127.0.0.1`; use `0.0.0.0` to allow LAN access). |
 | `SDOH_DOCUMENTS_HOST` | Host path for shared `sdoh_documents/` (default `../sdoh_documents`). Other SDoH assistants use the same folder. |
 | `DOCUMENTS_ROOT` | Path inside the assistant container (default `/documents`). Compose mounts `SDOH_DOCUMENTS_HOST` there. |
 | `CDC_PLACES_APP_TOKEN` | Optional Socrata app token for CDC PLACES (higher rate limits). |
+
+### Optional: local Data Commons MCP (Custom Data Commons / advanced)
+
+Default Compose does **not** start a local MCP container. Uncomment the `data-commons-mcp` service in `docker-compose.yaml` and set `DATACOMMONS_URI=http://data-commons-mcp:3000/mcp` only if you are running a Custom Data Commons instance or otherwise need the published `datacommons-mcp` server. That path is not a guaranteed fix for public datacommons.org indicator search.
 
 
